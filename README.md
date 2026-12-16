@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ClubLens — Centralized Event & Media Management Platform
 
-## Getting Started
+A full-stack, scalable web platform built with **Next.js**, **Supabase (PostgreSQL + Auth + Realtime)**, **AWS S3**, **Google Gemini Vision**, and **TensorFlow/face-api** to organize club event photos and videos in one centralized hub.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Key Features
+- **Event Management:** Create & manage events with club name, category, date, description, public/private visibility, and sorting by **Event Name**, **Date**, or **Category**.
+- **Bulk Media Upload (AWS S3):** Drag-and-drop multiple photos & videos with live pre-upload previews, automatic browser image compression, and direct-to-S3 presigned URLs.
+- **Role-Based Access Control:** 4 roles (`Admin`, `Photographer`, `Club Member`, `Viewer`) enforced via Supabase Row Level Security (RLS). Public albums are open to everyone; Private albums are restricted to authorized club members.
+- **Social Features & Real-Time Notifications:** Like, comment, add to favourites, share links, tag friends, and receive live notifications via Supabase Realtime.
+- **Dynamic Watermarked Downloads:** Automatically stamps **Club Name + Event Name + User Role** onto downloaded photos via HTML5 Canvas.
+- **AI Smart Image Tagging:** Automatically tags uploaded photos (e.g., `portrait`, `mountains`, `crowd`, `indoor`) using **Gemini 2.5 Flash**.
+- **Advanced Search:** Filter accessible media by Event name, AI tags, Upload date, and User name (uploader or tagged friend).
+- **Personalized Facial Recognition:** Upload a reference selfie on `/find-my-photos` to detect and display all matching photos across accessible albums.
+
+---
+
+## System Architecture Diagram
+
+```mermaid
+flowchart LR
+  U[User Browser / Next.js UI] -->|Auth & Queries via RLS| SB[(Supabase PostgreSQL + Auth + Realtime)]
+  U -->|1. Request Presigned URL| API[Next.js API Routes]
+  API -->|2. Verify Role & Sign URL| S3[(AWS S3 Private Bucket)]
+  U -->|3. Direct Compressed Upload| S3
+  API -->|4. Download Bytes & Generate Tags| AI[Gemini 2.5 Flash Vision]
+  U -->|Selfie & Album Matching| FACE[Browser Face Recognition - face-api]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database Schema
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```mermaid
+erDiagram
+  PROFILES ||--o{ EVENTS : creates
+  PROFILES ||--o{ MEDIA : uploads
+  EVENTS ||--o{ MEDIA : contains
+  MEDIA ||--o{ LIKES : receives
+  MEDIA ||--o{ FAVORITES : saved_in
+  MEDIA ||--o{ COMMENTS : has
+  MEDIA ||--o{ MEDIA_TAGS : tags
+  PROFILES ||--o{ NOTIFICATIONS : receives
 
-## Learn More
+  PROFILES {
+    uuid id PK
+    text full_name
+    text email
+    text role
+  }
+  EVENTS {
+    uuid id PK
+    text title
+    text category
+    date event_date
+    text club_name
+    text visibility
+  }
+  MEDIA {
+    uuid id PK
+    uuid event_id FK
+    text s3_key
+    text media_type
+    text_array ai_tags
+  }
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech Stack
+- **Frontend & API:** Next.js (App Router), React, TypeScript, Tailwind CSS
+- **Database, Auth & Realtime:** Supabase (PostgreSQL + RLS)
+- **Cloud Storage:** AWS S3 (`@aws-sdk/client-s3` + Presigned URLs)
+- **AI / ML:** Google Gemini 2.5 Flash Vision + `@vladmandic/face-api`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Setup
+1. Clone the repository and install dependencies:
+   ```bash
+   npm install
+   ```
+2. Create `.env.local` with:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   AWS_REGION=...
+   AWS_S3_BUCKET_NAME=...
+   AWS_ACCESS_KEY_ID=...
+   AWS_SECRET_ACCESS_KEY=...
+   GEMINI_API_KEY=...
+   ```
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
