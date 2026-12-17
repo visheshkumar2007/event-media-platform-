@@ -1,9 +1,13 @@
+
 # ClubLens — Centralized Event & Media Management Platform
 
 A full-stack, scalable web platform built with **Next.js**, **Supabase (PostgreSQL + Auth + Realtime)**, **AWS S3**, **Google Gemini Vision**, and **TensorFlow/face-api** to organize club event photos and videos in one centralized hub.
 
 ---
+🔗 **Live demo:** https://event-media-platform-theta.vercel.app
+> Note: the demo runs on free-tier services and may go offline. 
 
+---
 ## Key Features
 - **Event Management:** Create & manage events with club name, category, date, description, public/private visibility, and sorting by **Event Name**, **Date**, or **Category**.
 - **Bulk Media Upload (AWS S3):** Drag-and-drop multiple photos & videos with live pre-upload previews, automatic browser image compression, and direct-to-S3 presigned URLs.
